@@ -8,6 +8,7 @@ import { ArrowLeft, Check, Copy, Download, Loader2 } from "lucide-react";
 import type { LastfmProfile } from "@/lib/lastfm";
 import type { Roast } from "@/lib/roast";
 import EvidencePanel from "./EvidencePanel";
+import Logo from "./Logo";
 
 type Async<T> =
   | { status: "loading" }
@@ -100,9 +101,16 @@ function ResultCard({
         ref={cardRef}
         className="flex flex-col gap-6 rounded-3xl border border-zinc-800 bg-[#181818] p-6 sm:p-8"
       >
-        <p className="text-sm text-zinc-400">
-          O roast de <span className="font-semibold text-white">@{profile.user.name}</span>
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-zinc-400">
+            O roast de{" "}
+            <span className="font-semibold text-white">@{profile.user.name}</span>
+          </p>
+          <span className="flex items-center gap-1.5 text-sm font-bold">
+            <Logo size={22} className="text-brand" />
+            Roast<span className="text-brand">ify</span>
+          </span>
+        </div>
 
         {roast.status === "loading" && (
           <Loading>A IA está afiando as facas…</Loading>
@@ -122,7 +130,7 @@ function ResultCard({
               ))}
             </div>
             <Scores scores={roast.data.scores} />
-            <p className="rounded-2xl border border-spgreen/40 bg-spgreen/10 p-4 text-center text-lg font-bold text-spgreen">
+            <p className="rounded-2xl border border-brand/40 bg-brand/10 p-4 text-center text-lg font-bold text-brand">
               {roast.data.verdict}
             </p>
           </>
@@ -146,7 +154,7 @@ function Scores({ scores }: { scores: Roast["scores"] }) {
         <li key={score.label}>
           <div className="mb-1 flex justify-between text-sm">
             <span className="font-medium">{score.label}</span>
-            <span className="font-bold text-spgreen">{score.value}/100</span>
+            <span className="font-bold text-brand">{score.value}/100</span>
           </div>
           <div
             className="h-2 overflow-hidden rounded-full bg-zinc-800"
@@ -157,7 +165,7 @@ function Scores({ scores }: { scores: Roast["scores"] }) {
             aria-valuemax={100}
           >
             <div
-              className="h-full rounded-full bg-spgreen"
+              className="h-full rounded-full bg-brand"
               style={{ width: `${score.value}%` }}
             />
           </div>
@@ -222,7 +230,7 @@ function ShareActions({
         <button
           type="button"
           onClick={copy}
-          className={`${button} flex-1 border border-zinc-700 hover:border-spgreen`}
+          className={`${button} flex-1 border border-zinc-700 hover:border-brand`}
         >
           {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
           {copied ? "Copiado!" : "Copiar roast"}
@@ -231,7 +239,7 @@ function ShareActions({
           type="button"
           onClick={download}
           disabled={downloading}
-          className={`${button} flex-1 bg-spgreen text-black hover:bg-sphover`}
+          className={`${button} flex-1 bg-brand text-black hover:bg-brand-hover`}
         >
           {downloading ? (
             <Loader2 size={18} className="animate-spin" aria-hidden />
@@ -251,7 +259,7 @@ function ShareActions({
 function Loading({ children }: { children: React.ReactNode }) {
   return (
     <p role="status" className="flex items-center justify-center gap-3 py-16 text-zinc-300">
-      <Loader2 className="animate-spin text-spgreen" aria-hidden />
+      <Loader2 className="animate-spin text-brand" aria-hidden />
       {children}
     </p>
   );
@@ -263,7 +271,7 @@ function ErrorBox({ message }: { message: string }) {
       <p className="text-lg font-semibold text-red-300">{message}</p>
       <Link
         href="/"
-        className="mt-4 inline-block rounded-full bg-spgreen px-5 py-2 font-semibold text-black transition hover:bg-sphover"
+        className="mt-4 inline-block rounded-full bg-brand px-5 py-2 font-semibold text-black transition hover:bg-brand-hover"
       >
         Tentar outro username
       </Link>
@@ -291,7 +299,7 @@ function ProfileHeader({ profile }: { profile: LastfmProfile }) {
       ) : (
         <div
           aria-hidden
-          className="flex size-16 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-2xl font-bold text-spgreen"
+          className="flex size-16 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-2xl font-bold text-brand"
         >
           {user.name.charAt(0).toUpperCase()}
         </div>

@@ -7,6 +7,6 @@ body {
 }
 
 @theme inline {
-  --color-spgreen: oklch(0.7697 0.2124 148.67);
-  --color-sphover: #1db954;
+  --color-brand: oklch(0.7697 0.2124 148.67);
+  --color-brand-hover: #1db954;
 }

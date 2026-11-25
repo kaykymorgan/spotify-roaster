@@ -42,11 +42,11 @@ export default function UsernameForm() {
           onChange={(e) => setValue(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "lastfm-user-error" : undefined}
-          className="flex-1 rounded-full border border-zinc-700 bg-zinc-900 px-5 py-3 text-white placeholder:text-zinc-500 outline-none transition focus:border-spgreen"
+          className="flex-1 rounded-full border border-zinc-700 bg-zinc-900 px-5 py-3 text-white placeholder:text-zinc-500 outline-none transition focus:border-brand"
         />
         <button
           type="submit"
-          className="flex items-center justify-center gap-2 rounded-full bg-spgreen px-6 py-3 font-semibold text-black transition hover:bg-sphover"
+          className="flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 font-semibold text-black transition hover:bg-brand-hover"
         >
           <Flame size={20} aria-hidden />
           Me roasta
