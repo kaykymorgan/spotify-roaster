@@ -2,11 +2,18 @@ import "server-only";
 
 /**
  * AI provider (Groq, OpenAI-compatible Chat Completions API).
- * To switch providers, change BASE_URL / MODEL / the env var, or reimplement
- * `generateJson` — the rest of the app only depends on this function.
+ * The model comes from GROQ_MODEL. To switch providers, change BASE_URL and the
+ * env vars, or reimplement `generateJson`: the rest of the app only uses it.
  */
 const BASE_URL = "https://api.groq.com/openai/v1";
-const MODEL = "openai/gpt-oss-120b";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
+
+/** gpt-oss models reason before answering: keep it short and out of the response. */
+function reasoningParams(model: string) {
+  return model.startsWith("openai/gpt-oss")
+    ? { reasoning_effort: "low", include_reasoning: false }
+    : {};
+}
 
 /** The provider is rate limiting us (HTTP 429). */
 export class AiRateLimitError extends Error {}
@@ -18,6 +25,7 @@ export async function generateJson(
 ): Promise<unknown> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("GROQ_API_KEY não configurada");
+  const model = process.env.GROQ_MODEL || DEFAULT_MODEL;
 
   const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
@@ -26,7 +34,7 @@ export async function generateJson(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: MODEL,
+      model,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -34,9 +42,7 @@ export async function generateJson(
       response_format: { type: "json_object" },
       temperature: 0.9,
       max_completion_tokens: maxTokens,
-      // gpt-oss is a reasoning model: keep thinking short and out of the response.
-      reasoning_effort: "low",
-      include_reasoning: false,
+      ...reasoningParams(model),
     }),
     cache: "no-store",
   });

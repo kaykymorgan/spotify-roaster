@@ -14,7 +14,8 @@ export type LastfmProfile = {
     registeredYear: number | null;
     country: string | null;
   };
-  topArtists: { name: string; plays: number }[];
+  /** `tags` (genre-like tags, best first) is filled for the 5 most played artists. */
+  topArtists: { name: string; plays: number; tags?: string[] }[];
   topTracks: { name: string; artist: string; plays: number }[];
   recentTracks: { name: string; artist: string }[];
   genres: string[];
@@ -128,7 +129,9 @@ const NON_GENRE_TAGS = new Set([
   "spotify",
 ]);
 
-async function inferGenres(artists: string[]): Promise<string[]> {
+async function inferGenres(
+  artists: string[],
+): Promise<{ genres: string[]; tagsByArtist: string[][] }> {
   const results = await Promise.allSettled(
     artists.map((artist) =>
       call("artist.gettoptags", { artist, autocorrect: "1" }),
@@ -136,6 +139,7 @@ async function inferGenres(artists: string[]): Promise<string[]> {
   );
 
   const scores = new Map<string, number>();
+  const tagsByArtist: string[][] = artists.map(() => []);
   results.forEach((result, rank) => {
     if (result.status !== "fulfilled") return;
     const toptags = result.value.toptags as Json | undefined;
@@ -147,15 +151,17 @@ async function inferGenres(artists: string[]): Promise<string[]> {
       const name = String(tag.name ?? "").trim().toLowerCase();
       if (!name || NON_GENRE_TAGS.has(name) || name === artistName) continue;
       if (/^\d{2,4}s?$/.test(name)) continue; // "2010s", "90s"
+      tagsByArtist[rank].push(name);
       const count = toInt(tag.count) || 1;
       scores.set(name, (scores.get(name) ?? 0) + weight * count);
     }
   });
 
-  return [...scores.entries()]
+  const genres = [...scores.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([name]) => name);
+  return { genres, tagsByArtist: tagsByArtist.map((t) => t.slice(0, 3)) };
 }
 
 // ---- public API ------------------------------------------------------------
@@ -183,7 +189,10 @@ export async function getLastfmProfile(username: string): Promise<LastfmProfile>
 
     const topArtists = asArray(
       (artists.topartists as Json | undefined)?.artist as Json | Json[],
-    ).map((a) => ({ name: String(a.name), plays: toInt(a.playcount) }));
+    ).map((a): LastfmProfile["topArtists"][number] => ({
+      name: String(a.name),
+      plays: toInt(a.playcount),
+    }));
 
     if (scrobbles === 0 || topArtists.length === 0) {
       throw new LastfmError("NO_SCROBBLES");
@@ -204,7 +213,12 @@ export async function getLastfmProfile(username: string): Promise<LastfmProfile>
       artist: String((t.artist as Json | undefined)?.["#text"] ?? ""),
     }));
 
-    const genres = await inferGenres(topArtists.slice(0, 5).map((a) => a.name));
+    const { genres, tagsByArtist } = await inferGenres(
+      topArtists.slice(0, 5).map((a) => a.name),
+    );
+    tagsByArtist.forEach((tags, i) => {
+      if (tags.length > 0) topArtists[i].tags = tags;
+    });
 
     const registered = toInt((u.registered as Json | undefined)?.unixtime);
     const country = String(u.country ?? "");

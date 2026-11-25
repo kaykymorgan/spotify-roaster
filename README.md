@@ -16,7 +16,7 @@ Não precisa de login: a API do Last.fm é pública por username. Quem usa Spoti
 
 - Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
 - [API do Last.fm](https://www.last.fm/api) para os dados
-- [Groq](https://console.groq.com) (API compatível com OpenAI, modelo `openai/gpt-oss-120b`) para gerar o roast
+- [Groq](https://console.groq.com) (API compatível com OpenAI; modelo configurável, padrão `openai/gpt-oss-120b`) para gerar o roast
 
 ## Variáveis de ambiente
 
@@ -24,6 +24,7 @@ Não precisa de login: a API do Last.fm é pública por username. Quem usa Spoti
 | ---------------- | ------------------------------- |
 | `LASTFM_API_KEY` | Chave da API do Last.fm         |
 | `GROQ_API_KEY`   | Chave da API da Groq            |
+| `GROQ_MODEL`     | Opcional. Modelo da Groq (padrão: `openai/gpt-oss-120b`) |
 
 As duas chaves são usadas só no servidor (os módulos em `lib/` importam `server-only`) e nunca chegam ao navegador.
 
