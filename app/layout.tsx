@@ -29,6 +29,18 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {children}
+        <footer className="px-4 pb-8 text-center text-xs text-zinc-500">
+          <a
+            href="https://www.last.fm"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-zinc-300"
+          >
+            powered by AudioScrobbler
+          </a>{" "}
+          · Dados musicais do Last.fm. O Roastify não é afiliado ao Last.fm nem ao
+          Spotify.
+        </footer>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 import type { LastfmProfile } from "@/lib/lastfm";
+import { lastfmMusicUrl } from "@/lib/lastfm-links";
 
 const fmt = new Intl.NumberFormat("pt-BR");
 
@@ -10,11 +11,13 @@ export default function EvidencePanel({ profile }: { profile: LastfmProfile }) {
     {
       label: "Artista mais ouvido",
       value: artist.name,
+      href: lastfmMusicUrl(artist.name),
       detail: `${fmt.format(artist.plays)} plays em 6 meses`,
     },
     {
       label: "Música mais repetida",
       value: track ? track.name : "—",
+      href: track ? lastfmMusicUrl(track.artist, track.name) : undefined,
       detail: track ? `${track.artist} · ${fmt.format(track.plays)} plays` : "",
     },
     {
@@ -47,7 +50,13 @@ export default function EvidencePanel({ profile }: { profile: LastfmProfile }) {
           >
             <dt className="text-xs text-zinc-400">{item.label}</dt>
             <dd className="mt-1 font-semibold wrap-break-word">
-              {item.value}
+              {"href" in item && item.href ? (
+                <a href={item.href} target="_blank" rel="noreferrer" className="hover:underline">
+                  {item.value}
+                </a>
+              ) : (
+                item.value
+              )}
             </dd>
             {item.detail && (
               <dd className="text-xs text-zinc-500">{item.detail}</dd>

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { toPng } from "html-to-image";
 import { ArrowLeft, Check, Copy, Download, Loader2 } from "lucide-react";
 import type { LastfmProfile } from "@/lib/lastfm";
@@ -139,6 +138,12 @@ function ResultCard({
         )}
 
         <EvidencePanel profile={profile} />
+
+        <p className="text-center text-xs text-zinc-500">
+          <a href="https://www.last.fm" target="_blank" rel="noreferrer" className="hover:text-zinc-300">
+            powered by AudioScrobbler · dados do Last.fm
+          </a>
+        </p>
       </article>
 
       {roast.status === "ready" && (
@@ -290,22 +295,13 @@ function ProfileHeader({ profile }: { profile: LastfmProfile }) {
 
   return (
     <header className="flex items-center gap-4">
-      {user.image ? (
-        <Image
-          src={user.image}
-          alt={`Foto de ${user.name}`}
-          width={64}
-          height={64}
-          className="rounded-full border border-zinc-700"
-        />
-      ) : (
-        <div
-          aria-hidden
-          className="flex size-16 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-2xl font-bold text-brand"
-        >
-          {user.name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      {/* Last.fm's API terms exclude images, so no profile photo: just the initial. */}
+      <div
+        aria-hidden
+        className="flex size-16 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-2xl font-bold text-brand"
+      >
+        {user.name.charAt(0).toUpperCase()}
+      </div>
       <div>
         <h1 className="text-2xl font-extrabold">
           <a href={user.url} target="_blank" rel="noreferrer" className="hover:underline">

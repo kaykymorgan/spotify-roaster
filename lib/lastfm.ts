@@ -8,7 +8,6 @@ export type LastfmProfile = {
   user: {
     name: string;
     realName: string | null;
-    image: string | null;
     url: string;
     scrobbles: number;
     registeredYear: number | null;
@@ -94,7 +93,11 @@ async function call(method: string, params: Record<string, string>): Promise<Jso
     ...params,
   }).toString();
 
-  const res = await fetch(url, { next: { revalidate: CACHE_SECONDS } });
+  const res = await fetch(url, {
+    // Last.fm asks API clients to send an identifiable User-Agent.
+    headers: { "User-Agent": "Roastify/0.1" },
+    next: { revalidate: CACHE_SECONDS },
+  });
   const data = (await res.json().catch(() => null)) as Json | null;
 
   if (data && typeof data.error === "number") {
@@ -166,12 +169,6 @@ async function inferGenres(
 
 // ---- public API ------------------------------------------------------------
 
-function pickImage(images: unknown): string | null {
-  const list = asArray(images as Json | Json[]);
-  const best = [...list].reverse().find((img) => String(img["#text"] ?? ""));
-  return best ? String(best["#text"]) : null;
-}
-
 export async function getLastfmProfile(username: string): Promise<LastfmProfile> {
   const user = normalizeUsername(username);
 
@@ -227,7 +224,6 @@ export async function getLastfmProfile(username: string): Promise<LastfmProfile>
       user: {
         name: String(u.name),
         realName: String(u.realname ?? "") || null,
-        image: pickImage(u.image),
         url: String(u.url ?? `https://www.last.fm/user/${user}`),
         scrobbles,
         registeredYear: registered
