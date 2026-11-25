@@ -26,8 +26,9 @@ Não precisa de login: a API do Last.fm é pública por username. Quem usa Spoti
 | `GROQ_API_KEY`   | Chave da API da Groq            |
 | `GROQ_MODEL`     | Opcional. Modelo que escreve o roast (padrão: `qwen/qwen3.8-27b`) |
 | `GROQ_REVIEW_MODEL` | Opcional. Modelo que revisa os fatos do roast (padrão: `openai/gpt-oss-120b`) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Recomendadas em produção. Cache dos roasts e rate limit compartilhados entre instâncias ([Upstash](https://upstash.com), plano grátis). Também aceita `KV_REST_API_URL` e `KV_REST_API_TOKEN`, criadas pela integração da Vercel. Sem elas, tudo fica na memória do servidor. |
 
-As duas chaves são usadas só no servidor (os módulos em `lib/` importam `server-only`) e nunca chegam ao navegador.
+As chaves são usadas só no servidor (os módulos em `lib/` importam `server-only`) e nunca chegam ao navegador.
 
 ### Como conseguir a chave do Last.fm
 
@@ -56,9 +57,13 @@ Outros scripts: `npm run build`, `npm start` e `npm run lint`.
 ## Como funciona por dentro
 
 - `GET /api/lastfm?user=<username>`: busca em paralelo `user.getinfo`, `user.gettopartists`, `user.gettoptracks` (6 meses, 15 itens), `user.getrecenttracks` (30 itens; histórico privado vira lista vazia) e `artist.gettoptags` dos 5 artistas mais ouvidos. As respostas ficam em cache por 10 minutos.
-- `POST /api/roast` com `{ "user": "<username>" }`: busca o perfil no servidor e pede o roast à IA. Tem um rate limit em memória de 5 roasts a cada 10 minutos por IP. Esse limite vale por instância do servidor; para um limite global em produção serverless, troque por um store compartilhado (Redis/Upstash, por exemplo).
+- `POST /api/roast` com `{ "user": "<username>" }`: devolve o roast do cache, se houver (6 horas por username, para um link compartilhado mostrar sempre o mesmo roast). Senão, busca o perfil no servidor e pede o roast à IA, com rate limit de 5 roasts novos a cada 10 minutos por IP. Cache e limite usam o Upstash quando configurado, e a memória do servidor caso contrário.
 - O roast é feito em duas chamadas: o gerador escreve e o revisor corrige só afirmações falsas em relação aos dados (gêneros, números, anos, músicas). Se o revisor falhar ou der 429, o texto do gerador é usado sem revisão.
 - O provedor de IA fica isolado em `lib/ai.ts`. Para trocar de provedor, basta alterar esse arquivo.
+
+## Last.fm: termos de uso
+
+A [API do Last.fm](https://www.last.fm/api/tos) é só para uso não comercial e exige crédito ("powered by AudioScrobbler", com link para o Last.fm), que o app mostra no card e no rodapé. Imagens ficam fora da licença, por isso o app não mostra a foto de perfil. Os termos também pedem aprovação prévia por escrito do Last.fm para páginas públicas que usam a API: antes de divulgar o app, escreva para partners@last.fm.
 
 ## Estrutura
 
@@ -73,5 +78,6 @@ lib/
   lastfm.ts                cliente do Last.fm e normalização
   ai.ts                    provedor de IA (Groq)
   roast.ts                 prompt e validação da resposta
+  kv.ts                    armazenamento (Upstash ou memória) para cache e rate limit
   rate-limit.ts            rate limit por IP
 ```
