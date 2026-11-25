@@ -108,7 +108,9 @@ function ResultCard({
           </p>
           <span className="flex items-center gap-1.5 text-sm font-bold">
             <Logo size={22} className="text-brand" />
-            Roast<span className="text-brand">ify</span>
+            <span>
+              Roast<span className="text-brand">ify</span>
+            </span>
           </span>
         </div>
 
