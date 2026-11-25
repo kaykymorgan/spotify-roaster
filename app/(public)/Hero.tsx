@@ -1,8 +1,6 @@
-"use client";
-
 import Image from "next/image";
-import { FaSpotify } from "react-icons/fa";
 import { LogIn, Lightbulb, Flame } from "lucide-react";
+import UsernameForm from "@/components/UsernameForm";
 
 export default function Hero() {
   return (
@@ -26,13 +24,7 @@ export default function Hero() {
           Descubra o que seu gosto musical realmente diz sobre você.
         </p>
 
-        <button
-          className="flex items-center gap-2 bg-spgreen px-6 py-3 rounded-full text-black font-semibold hover:bg-sphover transition"
-          aria-label="Conectar sua conta do Spotify"
-        >
-          <FaSpotify size={20} />
-          Conectar com Spotify
-        </button>
+        <UsernameForm />
       </div>
 
       <div>
