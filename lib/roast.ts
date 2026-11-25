@@ -51,6 +51,23 @@ Top músicas (6 meses, plays): Creep - Radiohead 38; Do I Wanna Know? - Arctic M
 Resposta:
 {"roast":"Radiohead no topo e \\"Creep\\" como a mais tocada. De toda a discografia, você foi justo na música que a própria banda cansou de tocar.\\n\\nSó que as últimas faixas te entregaram: Taylor Swift 9 vezes. O personagem indie melancólico não sobrevive a um refrão chiclete.\\n\\nArctic Monkeys e Strokes completam o combo. Seu gosto não é alternativo, é o alternativo que todo mundo escolheu.","sofrencia":58,"basiquice":79,"nota_extra":{"nome":"Vontade de parecer cult","valor":91},"veredito":"Indie de fachada, swiftie de coração."}`;
 
+const REVIEW_PROMPT = `Você revisa fatos de um roast humorístico sobre o gosto musical de alguém. Recebe os DADOS reais do Last.fm e o TEXTO (roast e veredito).
+
+Corrija SÓ afirmações factualmente falsas em relação aos dados:
+- gênero ou estilo atribuído a um artista que não aparece nas tags dele nem nos gêneros dominantes. Para artista sem tags nos dados, só aceite gênero amplamente conhecido e certo; na dúvida, é falso.
+- números (plays, scrobbles, porcentagens, contagens, anos de conta) diferentes dos dados;
+- anos, datas, músicas, álbuns, artistas ou pessoas (ex.: membro de outra banda) que não estão nos dados, ou associados ao artista errado;
+- comparações que os números contradizem ("X toca mais que Y" quando não toca).
+
+NÃO são fatos falsos, não mexa: exageros cômicos e metáforas óbvias ("faz terapia com Morrissey", "boletim de ocorrência emocional"), opiniões, suposições que claramente são piada, arredondamentos honestos ("vinte e poucos anos" para 24), piadas sobre época ou década ("parou nos anos 2000" não fala do ano da conta), adjetivos de opinião junto de um gênero ("pop brega", "refrão chiclete") e conhecimento geral famoso e verdadeiro sobre um artista.
+
+Como revisar:
+1. Em "checagem", liste TODA afirmação verificável do roast E do veredito: cada gênero, estilo ou origem atribuído a um artista, cada número, ano, título de música ou álbum e cada pessoa citada. Para cada uma, diga o que os dados mostram e se está ok.
+2. Corrija só as que não estão ok. Reescreva só a frase errada, com a menor mudança possível, mantendo a piada e o tom, inclusive o deboche. Se o mesmo erro aparece no roast e no veredito, corrija os dois. Não melhore o texto, não suavize, não deixe mais educado e não mexa em nenhuma outra frase. Se nada estiver errado, devolva roast e veredito idênticos e "correcoes" vazia.
+
+Responda só com JSON:
+{"checagem":[{"afirmacao":"trecho","dados":"o que os dados mostram","ok":true}],"correcoes":[{"original":"trecho errado","corrigido":"trecho corrigido","motivo":"curto"}],"roast":"texto completo final","veredito":"veredito final"}`;
+
 // ---- ammunition facts --------------------------------------------------------
 
 /**
@@ -151,6 +168,59 @@ function describe(p: LastfmProfile): string {
     .join("\n");
 }
 
+/** Fuller fact sheet for the reviewer: every artist (with tags), track and recent play. */
+function factSheet(p: LastfmProfile): string {
+  const [userLine] = describe(p).split("\n");
+  // Keep repeats: the reviewer must be able to count plays among recent tracks.
+  const recent = p.recentTracks.map((t) => `${t.name} - ${t.artist}`);
+  return [
+    userLine,
+    `Fatos calculados (corretos):\n${ammo(p).map((f) => `- ${f}`).join("\n")}`,
+    `Artistas mais ouvidos em 6 meses (plays) [tags]:\n${p.topArtists
+      .map((a) => `- ${a.name} ${a.plays} [${a.tags?.join(", ") ?? "sem tags nos dados"}]`)
+      .join("\n")}`,
+    `Músicas mais ouvidas em 6 meses (plays): ${p.topTracks.map((t) => `${t.name} - ${t.artist} ${t.plays}`).join("; ")}`,
+    recent.length > 0 &&
+      `Últimas ${recent.length} faixas tocadas, em ordem e com repetições: ${recent.join("; ")}`,
+    `Gêneros dominantes: ${p.genres.join(", ") || "desconhecidos"}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+type Correction = { original: string; corrigido: string; motivo: string };
+
+/**
+ * Fact-checks the generated roast against the real data. Never fails the
+ * request: on any error (429 included) the generator's text is kept.
+ */
+async function review(profile: LastfmProfile, draft: Roast): Promise<Roast> {
+  try {
+    const raw = (await generateJson(
+      REVIEW_PROMPT,
+      `DADOS:\n${factSheet(profile)}\n\nTEXTO:\n${JSON.stringify({ roast: draft.roast, veredito: draft.verdict })}`,
+      { role: "reviewer", temperature: 0, maxTokens: 3000 },
+    )) as { correcoes?: unknown; roast?: unknown; veredito?: unknown };
+
+    const corrections = (Array.isArray(raw.correcoes) ? raw.correcoes : []) as Correction[];
+    if (corrections.length === 0) return draft;
+
+    const roast = typeof raw.roast === "string" ? raw.roast.trim() : "";
+    const verdict = typeof raw.veredito === "string" ? raw.veredito.trim() : "";
+    // Guard against a reviewer that rewrites everything instead of patching.
+    const ratio = roast.length / draft.roast.length;
+    if (!roast || !verdict || ratio < 0.6 || ratio > 1.5) {
+      throw new Error("review output out of bounds");
+    }
+
+    console.info("[roast-review]", JSON.stringify(corrections));
+    return { ...draft, roast, verdict };
+  } catch (err) {
+    console.warn("[roast-review] sem revisão:", (err as Error).message);
+    return draft;
+  }
+}
+
 function parse(raw: unknown): Roast {
   const data = (raw ?? {}) as Record<string, unknown>;
   const roast = typeof data.roast === "string" ? data.roast.trim() : "";
@@ -171,5 +241,12 @@ function parse(raw: unknown): Roast {
 }
 
 export async function generateRoast(profile: LastfmProfile): Promise<Roast> {
-  return parse(await generateJson(SYSTEM_PROMPT, describe(profile)));
+  const draft = parse(
+    await generateJson(SYSTEM_PROMPT, describe(profile), {
+      role: "generator",
+      temperature: 0.9,
+    }),
+  );
+  const reviewed = await review(profile, draft);
+  return reviewed;
 }

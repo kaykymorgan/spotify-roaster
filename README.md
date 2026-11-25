@@ -16,7 +16,7 @@ Não precisa de login: a API do Last.fm é pública por username. Quem usa Spoti
 
 - Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
 - [API do Last.fm](https://www.last.fm/api) para os dados
-- [Groq](https://console.groq.com) (API compatível com OpenAI; modelo configurável, padrão `openai/gpt-oss-120b`) para gerar o roast
+- [Groq](https://console.groq.com) (API compatível com OpenAI) para gerar o roast (`qwen/qwen3.8-27b`) e revisar os fatos dele (`openai/gpt-oss-120b`), ambos configuráveis
 
 ## Variáveis de ambiente
 
@@ -24,7 +24,8 @@ Não precisa de login: a API do Last.fm é pública por username. Quem usa Spoti
 | ---------------- | ------------------------------- |
 | `LASTFM_API_KEY` | Chave da API do Last.fm         |
 | `GROQ_API_KEY`   | Chave da API da Groq            |
-| `GROQ_MODEL`     | Opcional. Modelo da Groq (padrão: `openai/gpt-oss-120b`) |
+| `GROQ_MODEL`     | Opcional. Modelo que escreve o roast (padrão: `qwen/qwen3.8-27b`) |
+| `GROQ_REVIEW_MODEL` | Opcional. Modelo que revisa os fatos do roast (padrão: `openai/gpt-oss-120b`) |
 
 As duas chaves são usadas só no servidor (os módulos em `lib/` importam `server-only`) e nunca chegam ao navegador.
 
@@ -56,6 +57,7 @@ Outros scripts: `npm run build`, `npm start` e `npm run lint`.
 
 - `GET /api/lastfm?user=<username>`: busca em paralelo `user.getinfo`, `user.gettopartists`, `user.gettoptracks` (6 meses, 15 itens), `user.getrecenttracks` (30 itens; histórico privado vira lista vazia) e `artist.gettoptags` dos 5 artistas mais ouvidos. As respostas ficam em cache por 10 minutos.
 - `POST /api/roast` com `{ "user": "<username>" }`: busca o perfil no servidor e pede o roast à IA. Tem um rate limit em memória de 5 roasts a cada 10 minutos por IP. Esse limite vale por instância do servidor; para um limite global em produção serverless, troque por um store compartilhado (Redis/Upstash, por exemplo).
+- O roast é feito em duas chamadas: o gerador escreve e o revisor corrige só afirmações falsas em relação aos dados (gêneros, números, anos, músicas). Se o revisor falhar ou der 429, o texto do gerador é usado sem revisão.
 - O provedor de IA fica isolado em `lib/ai.ts`. Para trocar de provedor, basta alterar esse arquivo.
 
 ## Estrutura
