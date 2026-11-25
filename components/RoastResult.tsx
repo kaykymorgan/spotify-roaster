@@ -115,7 +115,7 @@ function ResultCard({
         </div>
 
         {roast.status === "loading" && (
-          <Loading>A IA está afiando as facas…</Loading>
+          <Loading>Analisando perfil</Loading>
         )}
 
         {roast.status === "error" && (
