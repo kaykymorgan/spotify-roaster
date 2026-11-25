@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Roastify
 
-## Getting Started
+Digite seu username do Last.fm e receba um roast irônico (e dolorosamente preciso) do seu gosto musical.
 
-First, run the development server:
+O app analisa seus últimos 6 meses de scrobbles: artistas e músicas mais ouvidos, faixas recentes e gêneros dominantes. Com isso, uma IA gera:
+
+- um roast curto que cita seus artistas, músicas e números reais;
+- três notas de humor de 0 a 100 (como "índice de sofrência" e "nível de basiquice");
+- um veredito final de uma linha.
+
+A página de resultado mostra também um painel de evidências e tem botões para copiar o roast e baixar o card como imagem.
+
+Não precisa de login: a API do Last.fm é pública por username. Quem usa Spotify pode conectá-lo ao Last.fm em [Configurações → Aplicativos](https://www.last.fm/settings/applications) para registrar o que ouve.
+
+## Stack
+
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4
+- [API do Last.fm](https://www.last.fm/api) para os dados
+- [Groq](https://console.groq.com) (API compatível com OpenAI, modelo `openai/gpt-oss-120b`) para gerar o roast
+
+## Variáveis de ambiente
+
+| Variável         | Descrição                       |
+| ---------------- | ------------------------------- |
+| `LASTFM_API_KEY` | Chave da API do Last.fm         |
+| `GROQ_API_KEY`   | Chave da API da Groq            |
+
+As duas chaves são usadas só no servidor (os módulos em `lib/` importam `server-only`) e nunca chegam ao navegador.
+
+### Como conseguir a chave do Last.fm
+
+1. Entre (ou crie uma conta) em [last.fm](https://www.last.fm).
+2. Acesse [last.fm/api/account/create](https://www.last.fm/api/account/create) e preencha o nome e a descrição do app. O callback URL pode ficar vazio.
+3. Copie a **API key** exibida. O "shared secret" não é necessário.
+
+### Como conseguir a chave da Groq
+
+Crie uma conta em [console.groq.com](https://console.groq.com) e gere uma chave em [API Keys](https://console.groq.com/keys). O plano gratuito é suficiente.
+
+## Rodando localmente
+
+Requer Node.js 20 ou superior.
 
 ```bash
+npm install
+cp .env.example .env.local   # preencha LASTFM_API_KEY e GROQ_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Outros scripts: `npm run build`, `npm start` e `npm run lint`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Como funciona por dentro
 
-## Learn More
+- `GET /api/lastfm?user=<username>`: busca em paralelo `user.getinfo`, `user.gettopartists`, `user.gettoptracks` (6 meses, 15 itens), `user.getrecenttracks` (30 itens; histórico privado vira lista vazia) e `artist.gettoptags` dos 5 artistas mais ouvidos. As respostas ficam em cache por 10 minutos.
+- `POST /api/roast` com `{ "user": "<username>" }`: busca o perfil no servidor e pede o roast à IA. Tem um rate limit em memória de 5 roasts a cada 10 minutos por IP. Esse limite vale por instância do servidor; para um limite global em produção serverless, troque por um store compartilhado (Redis/Upstash, por exemplo).
+- O provedor de IA fica isolado em `lib/ai.ts`. Para trocar de provedor, basta alterar esse arquivo.
 
-To learn more about Next.js, take a look at the following resources:
+## Estrutura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/
+  (public)/Hero.tsx        home: formulário e "Como funciona?"
+  roast/[user]/page.tsx    página de resultado
+  api/lastfm/route.ts      dados do Last.fm
+  api/roast/route.ts       geração do roast (com rate limit)
+components/                formulário, card de resultado, painel de evidências, logo
+lib/
+  lastfm.ts                cliente do Last.fm e normalização
+  ai.ts                    provedor de IA (Groq)
+  roast.ts                 prompt e validação da resposta
+  rate-limit.ts            rate limit por IP
+```
