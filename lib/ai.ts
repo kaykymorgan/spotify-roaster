@@ -89,6 +89,12 @@ async function request(
   }
 
   const data = await res.json();
+  const usage = data?.usage;
+  if (usage) {
+    console.info(
+      `[ai] ${role} ${model} tokens: ${usage.prompt_tokens} entrada + ${usage.completion_tokens} saída`,
+    );
+  }
   const content: unknown = data?.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("AI provider returned no content");
   try {
